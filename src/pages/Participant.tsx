@@ -165,9 +165,12 @@ export default function Participant({
 
       {step === 'result' && result && (
         <div className="card result">
-          <h2>Seu amigo oculto é</h2>
-          <p className="reveal" data-testid="resultado">{result.receiver}</p>
-          <p>Guarde segredo! Seu nome foi marcado e este resultado não será sorteado novamente.</p>
+          <p className="reveal-label">Seu amigo oculto é</p>
+          <div className="reveal-name" role="status" aria-live="polite">
+            <span className="reveal-sparkles" aria-hidden="true">🎁 ✨ 🎁</span>
+            <p className="reveal" data-testid="resultado">{result.receiver}</p>
+          </div>
+          <p className="reveal-privacy">Guarde segredo! Seu nome foi marcado e este resultado não será sorteado novamente.</p>
         </div>
       )}
     </section>

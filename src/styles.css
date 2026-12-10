@@ -109,6 +109,34 @@ button:disabled { opacity: 0.52; cursor: not-allowed; box-shadow: none; }
 .result::before { content: '🎄'; position: absolute; left: 1rem; top: 0.5rem; font-size: 2rem; opacity: 0.9; }
 .result::after { content: '✨'; position: absolute; right: 1rem; bottom: 0.5rem; font-size: 1.8rem; }
 .reveal { font-size: clamp(2rem, 10vw, 3.2rem); font-weight: 900; color: var(--red); margin: 0.25rem 0; word-break: break-word; text-shadow: 0 3px 16px rgba(185, 28, 44, 0.12); }
+.reveal-label {
+  margin: 0.35rem 0 0;
+  color: var(--green-dark);
+  font-size: clamp(1.15rem, 5vw, 1.65rem);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.reveal-name {
+  width: 100%;
+  max-width: 30rem;
+  padding: 1.35rem 1rem 1.1rem;
+  border: 3px solid var(--gold);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #fffdf7 0%, #fff2c9 100%);
+  box-shadow:
+    0 16px 40px rgba(185, 28, 44, 0.16),
+    inset 0 0 0 5px rgba(255, 255, 255, 0.72);
+}
+.reveal-name .reveal {
+  font-size: clamp(3rem, 15vw, 5.5rem);
+  line-height: 0.98;
+  color: var(--red-dark);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.reveal-sparkles { display: block; margin-bottom: 0.45rem; font-size: clamp(1.35rem, 6vw, 2rem); }
+.reveal-privacy { max-width: 30rem; margin: 0.35rem 0 0; color: var(--muted); }
 .festive-sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
 .snowflake { position: absolute; top: -2rem; color: rgba(23, 107, 70, 0.16); font-size: 0.9rem; animation: snowfall 16s linear infinite; }
 .snowflake:nth-child(1) { left: 4%; animation-delay: -2s; }
