@@ -1,0 +1,6 @@
+project_id = "amigo-oculto"
+
+# A função faz sua própria validação e limites; chaves "publishable" do Supabase
+# não são JWT, então a verificação de JWT do gateway fica desligada.
+[functions.amigo-oculto]
+verify_jwt = false
