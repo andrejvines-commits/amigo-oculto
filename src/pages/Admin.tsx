@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, isLocalMode, PublicGroup } from '../api';
+import { forgetGroup, saveGroup } from '../groupHistory';
 
 interface AdminData {
   group: PublicGroup;
@@ -17,7 +18,9 @@ export default function Admin({ code, token }: { code: string; token: string }) 
 
   const load = useCallback(async () => {
     try {
-      setData(await api<AdminData>('admin_get', { code, adminToken: token }));
+      const adminData = await api<AdminData>('admin_get', { code, adminToken: token });
+      setData(adminData);
+      saveGroup({ code, adminToken: token, name: adminData.group.name });
       setError('');
     } catch (e) {
       setError((e as Error).message);
@@ -61,7 +64,10 @@ export default function Admin({ code, token }: { code: string; token: string }) 
 
   async function deleteGroup() {
     if (!window.confirm('Excluir o grupo apagará participantes e resultados definitivamente. Continuar?')) return;
-    if (await run('admin_delete_group')) window.location.hash = '#/';
+    if (await run('admin_delete_group')) {
+      forgetGroup(code);
+      window.location.hash = '#/';
+    }
   }
 
   const base = window.location.href.split('#')[0];

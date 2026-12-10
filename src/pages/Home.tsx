@@ -1,5 +1,11 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api';
+import { forgetGroup, getSavedGroups, SavedGroup, saveGroup } from '../groupHistory';
+
+interface SavedGroupDetails {
+  participantCount: number;
+  drawn: boolean;
+}
 
 export default function Home() {
   const [name, setName] = useState('');
@@ -9,6 +15,27 @@ export default function Home() {
   const [names, setNames] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [savedGroups, setSavedGroups] = useState<SavedGroup[]>(() => getSavedGroups());
+  const [details, setDetails] = useState<Record<string, SavedGroupDetails>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all(savedGroups.map(async (group) => {
+      try {
+        const data = await api<{ group: { drawn: boolean }; participants: unknown[] }>(
+          'admin_get',
+          { code: group.code, adminToken: group.adminToken },
+        );
+        return [group.code, { participantCount: data.participants.length, drawn: data.group.drawn }] as const;
+      } catch {
+        return null;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      setDetails(Object.fromEntries(entries.filter((entry): entry is readonly [string, SavedGroupDetails] => entry !== null)));
+    });
+    return () => { cancelled = true; };
+  }, [savedGroups]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -19,6 +46,7 @@ export default function Home() {
       const r = await api<{ code: string; adminToken: string }>('create_group', {
         name, eventDate, suggestedValue, rules, participants,
       });
+      saveGroup({ code: r.code, adminToken: r.adminToken, name });
       window.location.hash = `#/admin/${r.code}/${r.adminToken}`;
     } catch (err) {
       setError((err as Error).message);
@@ -29,6 +57,39 @@ export default function Home() {
 
   return (
     <section aria-labelledby="titulo">
+      {savedGroups.length > 0 && (
+        <div className="card saved-groups">
+          <h2>Meus grupos salvos</h2>
+          <p className="hint">Escolha um grupo para abrir a administração e acessar novamente seus participantes.</p>
+          <ul className="list">
+            {savedGroups.map((group) => {
+              const detail = details[group.code];
+              return (
+                <li key={group.code} className="saved-group-row">
+                  <div>
+                    <strong>{group.name}</strong>
+                    <p className="hint">
+                      {detail
+                        ? `${detail.participantCount} participante(s) · ${detail.drawn ? 'Sorteio realizado' : 'Sorteio ainda não iniciado'}`
+                        : `Código ${group.code}`}
+                    </p>
+                  </div>
+                  <div className="saved-group-actions">
+                    <button type="button" onClick={() => {
+                      window.location.hash = `#/admin/${group.code}/${group.adminToken}`;
+                    }}>Abrir grupo</button>
+                    <button type="button" className="danger" onClick={() => {
+                      if (!window.confirm(`Remover "${group.name}" desta lista? Isso não excluirá o grupo do servidor.`)) return;
+                      forgetGroup(group.code);
+                      setSavedGroups(getSavedGroups());
+                    }}>Esquecer</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       <h1 id="titulo">Crie seu grupo de amigo oculto</h1>
       <p>Cadastre os participantes, faça o sorteio uma única vez e cada pessoa consulta seu resultado na tela.</p>
       <form onSubmit={submit} className="card">
