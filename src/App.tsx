@@ -4,8 +4,14 @@ import Admin from './pages/Admin';
 import Participant from './pages/Participant';
 import { isConfigured, isLocalMode } from './api';
 
-function parseHash(hash: string) {
+function parseHash(hash: string): 
+  | { page: 'participant'; code: string; participantId?: string; accessToken?: string }
+  | { page: 'admin'; code: string; token: string }
+  | { page: 'home' } {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === 'g' && parts[1] && parts[2] === 'p' && parts[3] && parts[4] && parts.length === 5) {
+    return { page: 'participant' as const, code: parts[1], participantId: parts[3], accessToken: parts[4] };
+  }
   if (parts[0] === 'g' && parts[1] && parts[2] === 'p' && parts[3] && parts.length === 4) {
     return { page: 'participant' as const, code: parts[1], participantId: parts[3] };
   }
@@ -51,7 +57,12 @@ export default function App() {
         {route.page === 'home' && <Home />}
         {route.page === 'admin' && <Admin code={route.code} token={route.token} />}
         {route.page === 'participant' && (
-          <Participant key={`${route.code}:${route.participantId ?? ''}`} code={route.code} participantId={route.participantId} />
+          <Participant
+            key={`${route.code}:${route.participantId ?? ''}:${route.accessToken ?? ''}`}
+            code={route.code}
+            participantId={route.participantId}
+            accessToken={route.accessToken}
+          />
         )}
       </main>
       <footer>

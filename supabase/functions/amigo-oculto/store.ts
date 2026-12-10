@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { Group, Participant, Store } from '../_shared/service.ts';
 import type { Pair } from '../_shared/draw.ts';
 
-const P_COLS = 'id, group_id, name, name_norm, claimed_at';
+const P_COLS = 'id, group_id, name, name_norm, claimed_at, access_token';
 
 function must<T>(res: { data: T; error: { message: string; code?: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -28,9 +28,14 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
     async listParticipants(groupId) {
       return must(await db.from('participants').select(P_COLS).eq('group_id', groupId).order('name')) as Participant[];
     },
-    async addParticipant(groupId, name, nameNorm) {
+    async addParticipant(groupId, name, nameNorm, accessToken) {
       return must(
-        await db.from('participants').insert({ group_id: groupId, name, name_norm: nameNorm }).select(P_COLS).single(),
+        await db.from('participants').insert({
+          group_id: groupId,
+          name,
+          name_norm: nameNorm,
+          access_token: accessToken,
+        }).select(P_COLS).single(),
       ) as Participant;
     },
     async removeParticipant(groupId, participantId) {

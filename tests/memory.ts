@@ -20,9 +20,16 @@ export class MemoryStore implements Store {
   async getGroupById(id: string) { return this.groups.get(id) ?? null; }
   async deleteGroup(id: string) { this.groups.delete(id); }
   async listParticipants(groupId: string) { return [...this.participants.values()].filter((p) => p.group_id === groupId); }
-  async addParticipant(groupId: string, name: string, nameNorm: string) {
+  async addParticipant(groupId: string, name: string, nameNorm: string, accessToken = `token-${++this.n}`) {
     if (this.groups.get(groupId)?.drawn_at) throw new Error('Sorteio já realizado');
-    const p: Participant = { id: this.id(), group_id: groupId, name, name_norm: nameNorm, claimed_at: null };
+    const p: Participant = {
+      id: this.id(),
+      group_id: groupId,
+      name,
+      name_norm: nameNorm,
+      claimed_at: null,
+      access_token: accessToken,
+    };
     this.participants.set(p.id, p);
     return p;
   }

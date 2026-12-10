@@ -18,6 +18,7 @@ export interface Participant {
   name: string;
   name_norm: string;
   claimed_at: string | null;
+  access_token?: string;
 }
 
 /** Persistência. A implementação real usa Supabase (service role); os testes usam memória. */
@@ -27,7 +28,7 @@ export interface Store {
   getGroupById(id: string): Promise<Group | null>;
   deleteGroup(id: string): Promise<void>;
   listParticipants(groupId: string): Promise<Participant[]>;
-  addParticipant(groupId: string, name: string, nameNorm: string): Promise<Participant>;
+  addParticipant(groupId: string, name: string, nameNorm: string, accessToken?: string): Promise<Participant>;
   removeParticipant(groupId: string, participantId: string): Promise<void>;
   /** Atômico: grava todas as atribuições e marca o grupo como sorteado. Retorna false se já sorteado. */
   startDraw(groupId: string, pairs: Pair[]): Promise<boolean>;
@@ -103,6 +104,7 @@ export async function createGroup(d: Deps, input: CreateGroupInput, ip: string) 
 
   const code = randomString(8, CODE_ALPHABET);
   const adminToken = randomToken();
+  const participantLinks: { id: string; name: string; accessToken: string }[] = [];
   const group = await d.store.createGroup({
     code,
     name,
@@ -111,8 +113,12 @@ export async function createGroup(d: Deps, input: CreateGroupInput, ip: string) 
     rules,
     admin_token_hash: await sha256Hex(adminToken),
   });
-  for (const n of names) await d.store.addParticipant(group.id, n, normalizeName(n));
-  return { code, adminToken };
+  for (const n of names) {
+    const accessToken = randomToken();
+    const participant = await d.store.addParticipant(group.id, n, normalizeName(n), accessToken);
+    participantLinks.push({ id: participant.id, name: n, accessToken });
+  }
+  return { code, adminToken, participantLinks };
 }
 
 function assertUniqueNames(names: string[]) {
@@ -139,7 +145,12 @@ export async function adminGet(d: Deps, code: unknown, token: unknown) {
   const participants = await d.store.listParticipants(group.id);
   return {
     group: publicGroup(group),
-    participants: participants.map((p) => ({ id: p.id, name: p.name, claimed: p.claimed_at !== null })),
+    participants: participants.map((p) => ({
+      id: p.id,
+      name: p.name,
+      claimed: p.claimed_at !== null,
+      accessToken: p.access_token,
+    })),
     limits: { min: MIN_PARTICIPANTS, max: MAX_PARTICIPANTS },
   };
 }
@@ -153,7 +164,7 @@ export async function adminAddParticipant(d: Deps, code: unknown, token: unknown
   if (list.some((p) => p.name_norm === normalizeName(name))) {
     throw new ServiceError('duplicate', 'Já existe um participante com esse nome. Use nomes distintos.');
   }
-  await d.store.addParticipant(group.id, name, normalizeName(name));
+  return await d.store.addParticipant(group.id, name, normalizeName(name), randomToken());
 }
 
 export async function adminRemoveParticipant(d: Deps, code: unknown, token: unknown, participantId: unknown) {
@@ -207,11 +218,10 @@ export async function groupPublicInfo(d: Deps, code: unknown) {
 
 export async function claimResult(
   d: Deps,
-  input: { code: unknown; name: unknown; sessionToken: unknown },
+  input: { code: unknown; name?: unknown; participantId?: unknown; accessToken?: unknown; sessionToken: unknown },
   ip: string,
 ) {
   await requireRate(d, `claim:${ip}`, 30, 3600);
-  const name = cleanText(input.name, 60, true, 'Nome')!;
   if (typeof input.code !== 'string') throw new ServiceError('invalid', 'Grupo inválido.');
   if (typeof input.sessionToken !== 'string' || input.sessionToken.length < 32) {
     throw new ServiceError('invalid', 'Sessão inválida. Atualize a página e tente novamente.');
@@ -220,7 +230,14 @@ export async function claimResult(
   if (!group) throw new ServiceError('not_found', 'Grupo não encontrado.', 404);
   if (!group.drawn_at) throw new ServiceError('not_drawn', 'O organizador ainda não realizou o sorteio.', 409);
   const participants = await d.store.listParticipants(group.id);
-  const participant = participants.find((p) => p.name_norm === normalizeName(name));
+  let participant: Participant | undefined;
+  if (typeof input.participantId === 'string' && typeof input.accessToken === 'string') {
+    participant = participants.find((p) => p.id === input.participantId && p.access_token === input.accessToken);
+    if (!participant) throw new ServiceError('unauthorized', 'Link individual inválido.', 403);
+  } else {
+    const name = cleanText(input.name, 60, true, 'Nome')!;
+    participant = participants.find((p) => p.name_norm === normalizeName(name));
+  }
   if (!participant) throw new ServiceError('name_not_found', 'Escolha um nome cadastrado pelo organizador.', 404);
 
   const sessionHash = await sha256Hex(input.sessionToken);

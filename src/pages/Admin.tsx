@@ -3,7 +3,7 @@ import { api, isLocalMode, PublicGroup } from '../api';
 
 interface AdminData {
   group: PublicGroup;
-  participants: { id: string; name: string; claimed: boolean }[];
+  participants: { id: string; name: string; claimed: boolean; accessToken?: string }[];
   limits: { min: number; max: number };
 }
 
@@ -134,13 +134,17 @@ export default function Admin({ code, token }: { code: string; token: string }) 
                     <button type="button" className="link" disabled={busy} onClick={() => remove(p.id)} aria-label={`Remover ${p.name}`}>Remover</button>
                   )}
                 </div>
-                {isLocalMode && (
+                {p.accessToken && (
                   <div className="participant-link">
                     <label className="sr-only" htmlFor={`link-${p.id}`}>Link individual de {p.name}</label>
-                    <input id={`link-${p.id}`} readOnly value={`${base}#/g/${encodeURIComponent(code)}/p/${encodeURIComponent(p.id)}`}
+                    <input id={`link-${p.id}`} readOnly
+                      value={`${base}#/g/${encodeURIComponent(code)}/p/${encodeURIComponent(p.id)}/${encodeURIComponent(p.accessToken)}`}
                       onFocus={(e) => e.currentTarget.select()} />
                     <button type="button" className="secondary" aria-label={`Copiar link de ${p.name}`}
-                      onClick={() => copy(`${base}#/g/${encodeURIComponent(code)}/p/${encodeURIComponent(p.id)}`, `Link de ${p.name}`)}>Copiar link</button>
+                      onClick={() => copy(
+                        `${base}#/g/${encodeURIComponent(code)}/p/${encodeURIComponent(p.id)}/${encodeURIComponent(p.accessToken!)}`,
+                        `Link de ${p.name}`,
+                      )}>Copiar link</button>
                   </div>
                 )}
               </li>

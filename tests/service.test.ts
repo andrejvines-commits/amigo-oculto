@@ -56,6 +56,25 @@ describe('sorteio no backend', () => {
 describe('consulta e marcação única por nome', () => {
   beforeEach(async () => { await svc.adminStartDraw(d, code, token); });
 
+  it('aceita apenas o link secreto do participante correspondente', async () => {
+    const adminView = await svc.adminGet(d, code, token);
+    const ana = adminView.participants.find((p) => p.name === 'Ana Souza')!;
+    await expect(svc.claimResult(d, {
+      code,
+      participantId: ana.id,
+      accessToken: 'token-errado',
+      sessionToken: 'c'.repeat(64),
+    }, '8.8.8.8')).rejects.toMatchObject({ code: 'unauthorized' });
+
+    const result = await svc.claimResult(d, {
+      code,
+      participantId: ana.id,
+      accessToken: ana.accessToken,
+      sessionToken: 'd'.repeat(64),
+    }, '8.8.8.8');
+    expect(result.receiver).not.toBe('Ana Souza');
+  });
+
   it('não permite consultar antes do sorteio', async () => {
     const g = await svc.createGroup(d, { name: 'Outro', participants: NAMES }, '3.3.3.3');
     await expect(svc.claimResult(d, { code: g.code, name: 'Ana Souza', sessionToken: 'a'.repeat(64) }, '3.3.3.3'))

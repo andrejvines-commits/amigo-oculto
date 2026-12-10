@@ -3,7 +3,15 @@ import { api, isLocalMode, PublicGroup, ResultData } from '../api';
 
 type Step = 'loading' | 'choose' | 'result' | 'error';
 
-export default function Participant({ code, participantId }: { code: string; participantId?: string }) {
+export default function Participant({
+  code,
+  participantId,
+  accessToken,
+}: {
+  code: string;
+  participantId?: string;
+  accessToken?: string;
+}) {
   const sessionKey = `ao-session-${code}`;
   const [step, setStep] = useState<Step>('loading');
   const [group, setGroup] = useState<PublicGroup | null>(null);
@@ -19,18 +27,24 @@ export default function Participant({ code, participantId }: { code: string; par
     (async () => {
       try {
         if (participantId && !isLocalMode) {
-          throw new Error('Links individuais estão disponíveis apenas no modelo local.');
+          if (!accessToken) throw new Error('Este link individual está incompleto.');
         }
         const g = await api<PublicGroup>('group_info', { code });
         if (cancelled) return;
         setGroup(g);
         if (participantId) {
-          const participant = await api<{ name: string; claimed: boolean }>('local_participant_info', { code, participantId });
+          const participant = await api<{ name: string; claimed: boolean }>(
+            isLocalMode ? 'local_participant_info' : 'participant_link_info',
+            { code, participantId, accessToken },
+          );
           if (cancelled) return;
           setName(participant.name);
           setIndividualClaimed(participant.claimed);
         }
-        const token = participantId ?? sessionStorage.getItem(sessionKey);
+        const individualSessionKey = participantId ? `ao-session-${code}-${participantId}` : '';
+        const token = participantId
+          ? sessionStorage.getItem(individualSessionKey)
+          : sessionStorage.getItem(sessionKey);
         if (g.drawn && token) {
           try {
             const existing = await api<ResultData>('get_result', { sessionToken: token });
@@ -64,10 +78,20 @@ export default function Participant({ code, participantId }: { code: string; par
     if (!name) return;
     setBusy(true);
     setError('');
-    const token = participantId ?? sessionStorage.getItem(sessionKey) ?? createSessionToken();
-    if (!participantId) sessionStorage.setItem(sessionKey, token);
+    const individualSessionKey = participantId ? `ao-session-${code}-${participantId}` : '';
+    const token = participantId
+      ? sessionStorage.getItem(individualSessionKey) ?? createSessionToken()
+      : sessionStorage.getItem(sessionKey) ?? createSessionToken();
+    if (participantId) sessionStorage.setItem(individualSessionKey, token);
+    else sessionStorage.setItem(sessionKey, token);
     try {
-      const r = await api<ResultData>('claim_result', { code, name, sessionToken: token });
+      const r = await api<ResultData>('claim_result', {
+        code,
+        name,
+        participantId,
+        accessToken,
+        sessionToken: token,
+      });
       setResult(r);
       setStep('result');
     } catch (e) {

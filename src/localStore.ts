@@ -54,12 +54,19 @@ export class LocalStore implements Store {
     this.write(state);
   }
   async listParticipants(groupId: string) { return this.read().participants.filter((p) => p.group_id === groupId); }
-  async addParticipant(groupId: string, name: string, nameNorm: string) {
+  async addParticipant(groupId: string, name: string, nameNorm: string, accessToken = crypto.randomUUID()) {
     const state = this.read();
     const group = state.groups.find((g) => g.id === groupId);
     if (!group || group.drawn_at) throw new Error('Grupo indisponível ou sorteio já realizado.');
     if (state.participants.some((p) => p.group_id === groupId && p.name_norm === nameNorm)) throw new Error('Nome duplicado.');
-    const participant: LocalParticipant = { id: crypto.randomUUID(), group_id: groupId, name, name_norm: nameNorm, claimed_at: null };
+    const participant: LocalParticipant = {
+      id: crypto.randomUUID(),
+      group_id: groupId,
+      name,
+      name_norm: nameNorm,
+      claimed_at: null,
+      access_token: accessToken,
+    };
     state.participants.push(participant);
     this.write(state);
     return participant;

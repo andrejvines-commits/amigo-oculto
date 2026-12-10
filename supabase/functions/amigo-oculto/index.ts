@@ -35,6 +35,18 @@ Deno.serve(async (req) => {
     switch (body.action) {
       case 'create_group': return json(await svc.createGroup(d, body, ip));
       case 'group_info': return json(await svc.groupPublicInfo(d, body.code));
+      case 'participant_link_info': {
+        if (typeof body.code !== 'string' || typeof body.participantId !== 'string' || typeof body.accessToken !== 'string') {
+          throw new svc.ServiceError('unauthorized', 'Link individual inválido.', 403);
+        }
+        const group = await d.store.getGroupByCode(body.code);
+        if (!group) throw new svc.ServiceError('not_found', 'Grupo não encontrado.', 404);
+        const participant = (await d.store.listParticipants(group.id)).find(
+          (p) => p.id === body.participantId && p.access_token === body.accessToken,
+        );
+        if (!participant) throw new svc.ServiceError('unauthorized', 'Link individual inválido.', 403);
+        return json({ name: participant.name, claimed: participant.claimed_at !== null });
+      }
       case 'admin_get': return json(await svc.adminGet(d, body.code, body.adminToken));
       case 'admin_add_participant':
         await svc.adminAddParticipant(d, body.code, body.adminToken, body.name);

@@ -11,7 +11,16 @@ alter table public.participants
   drop column if exists verified_at,
   drop column if exists sms_status,
   drop column if exists sms_error,
-  add column if not exists claimed_at timestamptz;
+  add column if not exists claimed_at timestamptz,
+  add column if not exists access_token text;
+
+update public.participants
+set access_token = replace(gen_random_uuid()::text, '-', '')
+where access_token is null;
+
+alter table public.participants alter column access_token set not null;
+create unique index if not exists participants_access_token_uq
+  on public.participants(access_token);
 
 create function public.claim_result(p_participant uuid, p_session_hash text, p_ttl_seconds int) returns boolean
 language plpgsql security definer set search_path = public as $$
