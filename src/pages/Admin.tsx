@@ -53,6 +53,11 @@ export default function Admin({ code, token }: { code: string; token: string }) 
     await run('admin_remove_participant', { participantId: id });
   }
 
+  async function resetClaim(id: string, name: string) {
+    if (!window.confirm(`Colocar "${name}" como não consultado? O mesmo link poderá ser usado novamente.`)) return;
+    await run('admin_reset_claim', { participantId: id });
+  }
+
   async function copy(text: string, label: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -133,9 +138,15 @@ export default function Admin({ code, token }: { code: string; token: string }) 
                 <div className="participant-heading">
                   <span>{p.name}</span>
                   {group.drawn ? (
-                    <span className={p.claimed ? 'tag ok' : 'tag'}>
-                      {p.claimed ? 'Resultado consultado' : 'Aguardando'}
-                    </span>
+                    <>
+                      <span className={p.claimed ? 'tag ok' : 'tag'}>
+                        {p.claimed ? 'Resultado consultado' : 'Aguardando'}
+                      </span>
+                      {p.claimed && (
+                        <button type="button" className="link" disabled={busy}
+                          onClick={() => resetClaim(p.id, p.name)}>Marcar como não consultado</button>
+                      )}
+                    </>
                   ) : (
                     <button type="button" className="link" disabled={busy} onClick={() => remove(p.id)} aria-label={`Remover ${p.name}`}>Remover</button>
                   )}

@@ -27,6 +27,7 @@ export async function localApi(action: string, payload: Record<string, unknown>)
       case 'admin_get': return svc.adminGet(d, code, adminToken);
       case 'admin_add_participant': return svc.adminAddParticipant(d, code, adminToken, name);
       case 'admin_remove_participant': return svc.adminRemoveParticipant(d, code, adminToken, participantId);
+      case 'admin_reset_claim': return svc.adminResetClaim(d, code, adminToken, participantId);
       case 'admin_start_draw': return svc.adminStartDraw(d, code, adminToken);
       case 'admin_delete_group': return svc.adminDeleteGroup(d, code, adminToken);
       case 'claim_result': return svc.claimResult(d, { code, name, sessionToken }, 'local');

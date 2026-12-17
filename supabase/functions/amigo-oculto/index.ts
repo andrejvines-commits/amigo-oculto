@@ -54,6 +54,9 @@ Deno.serve(async (req) => {
       case 'admin_remove_participant':
         await svc.adminRemoveParticipant(d, body.code, body.adminToken, body.participantId);
         return json({ ok: true });
+      case 'admin_reset_claim':
+        await svc.adminResetClaim(d, body.code, body.adminToken, body.participantId);
+        return json({ ok: true });
       case 'admin_start_draw':
         await svc.adminStartDraw(d, body.code, body.adminToken);
         return json({ ok: true });

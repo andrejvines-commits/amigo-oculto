@@ -63,6 +63,13 @@ export class MemoryStore implements Store {
     p.sessionExpires = now + ttlSec * 1000;
     return true;
   }
+  async resetClaim(pid: string) {
+    const p = this.participants.get(pid);
+    if (!p) throw new Error('Participante não encontrado.');
+    p.claimed_at = null;
+    delete p.sessionHash;
+    delete p.sessionExpires;
+  }
   async getParticipantBySession(hash: string) {
     return [...this.participants.values()].find((p) => p.sessionHash === hash && (p.sessionExpires ?? 0) > Date.now()) ?? null;
   }
