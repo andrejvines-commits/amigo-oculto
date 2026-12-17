@@ -116,15 +116,6 @@ export class LocalStore implements Store {
     this.write(state);
     return true;
   }
-  async resetClaim(participantId: string) {
-    const state = this.read();
-    const participant = state.participants.find((p) => p.id === participantId);
-    if (!participant) throw new Error('Participante não encontrado.');
-    participant.claimed_at = null;
-    delete participant.sessionHash;
-    delete participant.sessionExpires;
-    this.write(state);
-  }
   async getParticipantBySession(tokenHash: string) {
     return this.read().participants.find((p) => p.sessionHash === tokenHash && (p.sessionExpires ?? 0) > Date.now()) ?? null;
   }

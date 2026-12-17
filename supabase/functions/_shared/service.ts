@@ -36,7 +36,6 @@ export interface Store {
   rateLimit(key: string, max: number, windowSec: number): Promise<boolean>;
   /** Atômico e idempotente: marca o participante e associa a sessão uma única vez. */
   claimResult(participantId: string, tokenHash: string, ttlSec: number): Promise<boolean>;
-  resetClaim(participantId: string): Promise<void>;
   getParticipantBySession(tokenHash: string): Promise<Participant | null>;
   getReceiverName(participantId: string): Promise<string | null>;
 }
@@ -173,15 +172,6 @@ export async function adminRemoveParticipant(d: Deps, code: unknown, token: unkn
   if (group.drawn_at) throw new ServiceError('locked', 'O sorteio já foi realizado: a lista de participantes não pode mais ser alterada.', 409);
   if (typeof participantId !== 'string') throw new ServiceError('invalid', 'Participante inválido.');
   await d.store.removeParticipant(group.id, participantId);
-}
-
-export async function adminResetClaim(d: Deps, code: unknown, token: unknown, participantId: unknown) {
-  const group = await requireAdmin(d, code, token);
-  if (!group.drawn_at) throw new ServiceError('not_drawn', 'O sorteio ainda não foi realizado.', 409);
-  if (typeof participantId !== 'string') throw new ServiceError('invalid', 'Participante inválido.');
-  const participant = (await d.store.listParticipants(group.id)).find((p) => p.id === participantId);
-  if (!participant) throw new ServiceError('not_found', 'Participante não encontrado.', 404);
-  await d.store.resetClaim(participantId);
 }
 
 export async function adminStartDraw(d: Deps, code: unknown, token: unknown) {

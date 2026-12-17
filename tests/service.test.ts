@@ -90,17 +90,6 @@ describe('consulta e marcação única por nome', () => {
     expect((await svc.adminGet(d, code, token)).participants.find((p) => p.name === 'Ana Souza')?.claimed).toBe(true);
   });
 
-  it('o organizador pode colocar apenas um participante como não consultado', async () => {
-    await svc.claimResult(d, { code, name: 'Ana Souza', sessionToken: 'a'.repeat(64) }, '9.9.9.9');
-    await svc.claimResult(d, { code, name: 'Bruno', sessionToken: 'b'.repeat(64) }, '9.9.9.9');
-    const ana = (await svc.adminGet(d, code, token)).participants.find((p) => p.name === 'Ana Souza')!;
-
-    await svc.adminResetClaim(d, code, token, ana.id);
-
-    expect((await svc.adminGet(d, code, token)).participants.find((p) => p.name === 'Ana Souza')?.claimed).toBe(false);
-    expect((await svc.adminGet(d, code, token)).participants.find((p) => p.name === 'Bruno')?.claimed).toBe(true);
-  });
-
   it('rejeita nome que não está na lista', async () => {
     await expect(svc.claimResult(d, { code, name: 'Fulano', sessionToken: 'a'.repeat(64) }, '9.9.9.9'))
       .rejects.toMatchObject({ code: 'name_not_found' });

@@ -54,13 +54,6 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
         p_ttl_seconds: ttlSec,
       })) as boolean;
     },
-    async resetClaim(participantId) {
-      must(await db.from('participants').update({
-        claimed_at: null,
-        session_hash: null,
-        session_expires_at: null,
-      }).eq('id', participantId));
-    },
     async getParticipantBySession(tokenHash) {
       return must(
         await db.from('participants').select(P_COLS).eq('session_hash', tokenHash)
