@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
         return json({ name: participant.name, claimed: participant.claimed_at !== null });
       }
       case 'admin_get': return json(await svc.adminGet(d, body.code, body.adminToken));
+      case 'admin_recover_draw': return json(await svc.adminRecoverDraw(d, body.code, body.adminToken));
       case 'admin_add_participant':
         await svc.adminAddParticipant(d, body.code, body.adminToken, body.name);
         return json({ ok: true });

@@ -70,4 +70,13 @@ export class MemoryStore implements Store {
     const receiverId = this.assignments.get(pid);
     return receiverId ? this.participants.get(receiverId)!.name : null;
   }
+  async getAssignments(groupId: string) {
+    return [...this.participants.values()]
+      .filter((participant) => participant.group_id === groupId)
+      .map((participant) => ({
+        giver: participant.id,
+        receiver: this.assignments.get(participant.id),
+      }))
+      .filter((pair): pair is Pair => typeof pair.receiver === 'string');
+  }
 }

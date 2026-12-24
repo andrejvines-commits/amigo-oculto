@@ -27,6 +27,7 @@ export async function localApi(action: string, payload: Record<string, unknown>)
       case 'group_info': return svc.groupPublicInfo(d, code);
       case 'local_participant_info': return getLocalParticipant(d.store, code, participantId, payload.accessToken);
       case 'admin_get': return svc.adminGet(d, code, adminToken);
+      case 'admin_recover_draw': return svc.adminRecoverDraw(d, code, adminToken);
       case 'local_recover_draw': {
         if (typeof code !== 'string' || typeof adminToken !== 'string') {
           throw new svc.ServiceError('unauthorized', 'Acesso negado.', 403);
@@ -40,7 +41,7 @@ export async function localApi(action: string, payload: Record<string, unknown>)
         }
         const participants = await store.listParticipants(group.id);
         const namesById = new Map(participants.map((participant) => [participant.id, participant.name]));
-        const pairs = store.getAssignments(group.id).map((assignment) => ({
+        const pairs = (await store.getAssignments(group.id)).map((assignment) => ({
           giver: namesById.get(assignment.giver),
           receiver: namesById.get(assignment.receiver),
         })).filter((pair): pair is { giver: string; receiver: string } =>

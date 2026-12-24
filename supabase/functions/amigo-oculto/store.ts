@@ -68,5 +68,11 @@ export function createSupabaseStore(url: string, serviceKey: string): Store {
       const p = must(await db.from('participants').select('name').eq('id', a.receiver_id).single()) as { name: string };
       return p.name;
     },
+    async getAssignments(groupId) {
+      const rows = must(await db.from('assignments')
+        .select('giver_id, receiver_id')
+        .eq('group_id', groupId)) as { giver_id: string; receiver_id: string }[];
+      return rows.map((row) => ({ giver: row.giver_id, receiver: row.receiver_id }));
+    },
   };
 }

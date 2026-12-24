@@ -76,7 +76,7 @@ export default function Admin({ code, token }: { code: string; token: string }) 
     setError('');
     try {
       const result = await api<{ pairs: { giver: string; receiver: string }[] }>(
-        'local_recover_draw',
+        'admin_recover_draw',
         { code, adminToken: token },
       );
       setRecovery(result.pairs);
@@ -207,7 +207,7 @@ export default function Admin({ code, token }: { code: string; token: string }) 
         </div>
       )}
 
-      {isLocalMode && group.drawn && (
+      {group.drawn && (
         <div className="card">
           <h2>Recuperar distribuição do sorteio</h2>
           <p className="hint">Disponível somente neste navegador, pois o modelo local não envia o sorteio para um servidor.</p>

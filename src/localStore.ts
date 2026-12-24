@@ -18,7 +18,7 @@ interface State {
 export class LocalStore implements Store {
   constructor(private readonly storage: Storage) {}
 
-  getAssignments(groupId: string): Pair[] {
+  async getAssignments(groupId: string): Promise<Pair[]> {
     const state = this.read();
     const participantIds = new Set(
       state.participants.filter((participant) => participant.group_id === groupId).map((participant) => participant.id),

@@ -38,6 +38,7 @@ export interface Store {
   claimResult(participantId: string, tokenHash: string, ttlSec: number): Promise<boolean>;
   getParticipantBySession(tokenHash: string): Promise<Participant | null>;
   getReceiverName(participantId: string): Promise<string | null>;
+  getAssignments(groupId: string): Promise<Pair[]>;
 }
 
 export interface Deps {
@@ -190,6 +191,20 @@ export async function adminStartDraw(d: Deps, code: unknown, token: unknown) {
 export async function adminDeleteGroup(d: Deps, code: unknown, token: unknown) {
   const group = await requireAdmin(d, code, token);
   await d.store.deleteGroup(group.id);
+}
+
+export async function adminRecoverDraw(d: Deps, code: unknown, token: unknown) {
+  const group = await requireAdmin(d, code, token);
+  if (!group.drawn_at) throw new ServiceError('not_drawn', 'O sorteio ainda não foi realizado.', 409);
+  const participants = await d.store.listParticipants(group.id);
+  const namesById = new Map(participants.map((participant) => [participant.id, participant.name]));
+  const assignments = await d.store.getAssignments(group.id);
+  const pairs = assignments.map((assignment) => ({
+    giver: namesById.get(assignment.giver),
+    receiver: namesById.get(assignment.receiver),
+  })).filter((pair): pair is { giver: string; receiver: string } =>
+    typeof pair.giver === 'string' && typeof pair.receiver === 'string');
+  return { pairs };
 }
 
 // ---------- Participante ----------
