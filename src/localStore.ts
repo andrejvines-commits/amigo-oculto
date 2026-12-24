@@ -18,6 +18,16 @@ interface State {
 export class LocalStore implements Store {
   constructor(private readonly storage: Storage) {}
 
+  getAssignments(groupId: string): Pair[] {
+    const state = this.read();
+    const participantIds = new Set(
+      state.participants.filter((participant) => participant.group_id === groupId).map((participant) => participant.id),
+    );
+    return state.assignments.filter(
+      (assignment) => participantIds.has(assignment.giver) && participantIds.has(assignment.receiver),
+    );
+  }
+
   private read(): State {
     const raw = this.storage.getItem(STORAGE_KEY);
     if (raw === null) return { groups: [], participants: [], assignments: [], rates: {} };

@@ -15,6 +15,7 @@ export default function Admin({ code, token }: { code: string; token: string }) 
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  const [recovery, setRecovery] = useState<{ giver: string; receiver: string }[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -67,6 +68,22 @@ export default function Admin({ code, token }: { code: string; token: string }) 
     if (await run('admin_delete_group')) {
       forgetGroup(code);
       window.location.hash = '#/';
+    }
+  }
+
+  async function recoverDraw() {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await api<{ pairs: { giver: string; receiver: string }[] }>(
+        'local_recover_draw',
+        { code, adminToken: token },
+      );
+      setRecovery(result.pairs);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -170,6 +187,23 @@ export default function Admin({ code, token }: { code: string; token: string }) 
           <button type="button" disabled={!canDraw || !confirm || busy} onClick={() => run('admin_start_draw')}>
             {busy ? 'Sorteando…' : 'Iniciar sorteio'}
           </button>
+        </div>
+      )}
+
+      {isLocalMode && group.drawn && (
+        <div className="card">
+          <h2>Recuperar distribuição do sorteio</h2>
+          <p className="hint">Disponível somente neste navegador, pois o modelo local não envia o sorteio para um servidor.</p>
+          <button type="button" disabled={busy} onClick={recoverDraw}>
+            {busy ? 'Recuperando…' : 'Mostrar quem tirou quem'}
+          </button>
+          {recovery && (
+            <ul className="list">
+              {recovery.map((pair) => (
+                <li key={pair.giver}><strong>{pair.giver}</strong> tirou <strong>{pair.receiver}</strong></li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
