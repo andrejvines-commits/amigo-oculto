@@ -87,6 +87,23 @@ export default function Admin({ code, token }: { code: string; token: string }) 
     }
   }
 
+  async function copyRecovery() {
+    if (!recovery) return;
+    await copy(recovery.map((pair) => `${pair.giver} tirou ${pair.receiver}`).join('\n'), 'Lista da recuperação');
+  }
+
+  function downloadRecovery() {
+    if (!recovery) return;
+    const text = recovery.map((pair) => `${pair.giver} tirou ${pair.receiver}`).join('\n');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `amigo-oculto-${code}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const base = window.location.href.split('#')[0];
   const shareLink = `${base}#/g/${code}`;
   const adminLink = `${base}#/admin/${code}/${token}`;
@@ -198,11 +215,17 @@ export default function Admin({ code, token }: { code: string; token: string }) 
             {busy ? 'Recuperando…' : 'Mostrar quem tirou quem'}
           </button>
           {recovery && (
-            <ul className="list">
-              {recovery.map((pair) => (
-                <li key={pair.giver}><strong>{pair.giver}</strong> tirou <strong>{pair.receiver}</strong></li>
-              ))}
-            </ul>
+            <>
+              <ul className="list">
+                {recovery.map((pair) => (
+                  <li key={pair.giver}><strong>{pair.giver}</strong> tirou <strong>{pair.receiver}</strong></li>
+                ))}
+              </ul>
+              <div className="row">
+                <button type="button" className="secondary" onClick={copyRecovery}>Copiar lista em texto</button>
+                <button type="button" className="secondary" onClick={downloadRecovery}>Baixar lista TXT</button>
+              </div>
+            </>
           )}
         </div>
       )}
