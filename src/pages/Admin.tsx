@@ -210,7 +210,7 @@ export default function Admin({ code, token }: { code: string; token: string }) 
       {group.drawn && (
         <div className="card">
           <h2>Recuperar distribuição do sorteio</h2>
-          <p className="hint">Disponível somente neste navegador, pois o modelo local não envia o sorteio para um servidor.</p>
+          <p className="hint">A recuperação é exibida apenas para o link de administração autorizado.</p>
           <button type="button" disabled={busy} onClick={recoverDraw}>
             {busy ? 'Recuperando…' : 'Mostrar quem tirou quem'}
           </button>
